@@ -93,7 +93,28 @@ function renderBank(){
   $$('#unitTabs .unit-tab').forEach(b=>b.onclick=()=>{state.bankUnit=b.dataset.bankUnit;renderBank();});
   const q=normalize(state.bankSearch); const visible=words.filter(w=>(state.bankUnit==='all'||w.topic===state.bankUnit)&&(!q||normalize(w.word).includes(q)||normalize(w.meaning).includes(q)));
   const chosen=selectedSet(); $('#bankList').innerHTML=visible.length?visible.map((w,i)=>`<label class="vocab-row"><input type="checkbox" data-vocab-word="${escapeHTML(w.word)}" ${chosen.has(w.word)?'checked':''}/><span class="vocab-check"></span><span class="vocab-main"><b>${escapeHTML(w.word)}</b><small>${escapeHTML(w.partOfSpeech||'')} · ${escapeHTML(w.meaning)}</small></span><span class="vocab-unit">${escapeHTML((w.topic||'').replace(/^Unit \d+:\s*/,''))}</span></label>`).join(''):'<div class="empty-bank">Không tìm thấy từ nào phù hợp nè.</div>';
-  $$('#bankList input[data-vocab-word]').forEach(input=>input.onchange=()=>{ if(input.checked) state.selectedWords=[...new Set([...state.selectedWords,input.dataset.vocabWord])]; else state.selectedWords=state.selectedWords.filter(w=>w!==input.dataset.vocabWord); $('#bankCountLabel').textContent=`${$$('#bankList input[data-vocab-word]').length} từ đang hiện · ${state.selectedWords.length} từ đã chọn`; updateSelectedSummary(); });
+  $$('#bankList input[data-vocab-word]').forEach(input=>{
+    input.onchange=()=>{
+      if(input.checked) state.selectedWords=[...new Set([...state.selectedWords,input.dataset.vocabWord])];
+      else state.selectedWords=state.selectedWords.filter(w=>w!==input.dataset.vocabWord);
+      $('#bankCountLabel').textContent=`${$$('#bankList input[data-vocab-word]').length} từ đang hiện · ${state.selectedWords.length} từ đã chọn`;
+      updateSelectedSummary();
+    };
+    const label=input.closest('.vocab-row');
+    label.onpointerdown=()=>{
+      label.scrollBeforeClick={windowY:window.scrollY,bankTop:$('#bankList').scrollTop};
+    };
+    label.onclick=e=>{
+      e.preventDefault();
+      input.checked=!input.checked;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      const scroll=label.scrollBeforeClick;
+      if(scroll){
+        window.scrollTo({top:scroll.windowY,left:window.scrollX,behavior:'instant'});
+        $('#bankList').scrollTop=scroll.bankTop;
+      }
+    };
+  });
   $('#bankCountLabel').textContent=`${visible.length} từ đang hiện · ${state.selectedWords.length} từ đã chọn`; updateSelectedSummary();
 }
 function updateSelectedSummary(){ const n=state.selectedWords.length; $('#selectedSummary').textContent=`${n} từ đã chọn`; $('#selectedWordsNote').textContent=n?`Đang chọn ${n} từ riêng để ôn.`:'Hoặc vào Kho từ vựng để tick từng từ muốn ôn.'; }
